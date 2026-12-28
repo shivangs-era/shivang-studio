@@ -10,30 +10,45 @@ service cloud.firestore {
     && validText(n.name,40) && validText(n.message,400)
     && n.pen is int && n.pen >= 0 && n.pen <= 3
     && n.tilt is int && n.tilt >= -8 && n.tilt <= 8
-    && n.drawing is string && n.drawing.size() <= 48000
+    && n.drawing is string && n.drawing.size() <= 24000
     && n.drawing.matches('^[0-9.,\\[\\]]+$')
     && (n.message.size() > 0 || n.drawing.size() > 2);
   }
   match /guestbook/{id} {
-   allow list: if request.query.limit <= 30;
+   allow list: if request.query.limit <= 12 && resource.data.publishedAt > timestamp.date(1970,1,1);
    allow create: if request.auth != null && validNote(request.resource.data)
     && getAfter(/databases/$(database)/documents/postTimes/$(request.auth.uid)).data.last == request.time
-    && getAfter(/databases/$(database)/documents/postTimes/$(request.auth.uid)).data.note == id;
+    && getAfter(/databases/$(database)/documents/postTimes/$(request.auth.uid)).data.note == id
+    && getAfter(/databases/$(database)/documents/bookGate/latest).data.last == request.time
+    && getAfter(/databases/$(database)/documents/bookGate/latest).data.note == id;
+  }
+  function paired() {
+   let id = request.resource.data.note;
+   return id is string && id.matches('^[A-Za-z0-9]{20}$')
+     && getAfter(/databases/$(database)/documents/guestbook/$(id)).data.createdAt == request.time;
+  }
+  match /bookGate/latest {
+   function validGate() {
+    return request.auth != null && request.resource.data.keys().hasOnly(['last','note'])
+     && request.resource.data.last == request.time && paired();
+   }
+   allow create: if validGate();
+   allow update: if validGate() && request.time >= resource.data.last + duration.value(10,'s');
   }
   match /postTimes/{uid} {
    function valid() {
     return request.auth != null && request.auth.uid == uid
      && request.resource.data.keys().hasOnly(['last','note'])
      && request.resource.data.last == request.time && request.resource.data.note is string
-     && request.resource.data.note.size() == 20;
+     && paired();
    }
    allow create: if valid();
-   allow update: if valid() && request.time >= resource.data.last + duration.value(30,'s');
+   allow update: if valid() && request.time >= resource.data.last + duration.value(60,'s');
   }
   match /guestReports/{note} {
    allow create: if request.auth != null && request.resource.data.keys().hasOnly(['createdAt'])
     && request.resource.data.createdAt == request.time
-    && exists(/databases/$(database)/documents/guestbook/$(note));
+    && get(/databases/$(database)/documents/guestbook/$(note)).data.publishedAt > timestamp.date(1970,1,1);
   }
  }
 }

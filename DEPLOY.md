@@ -1,19 +1,25 @@
-# Shivang Studio on Firebase Spark
+# Shivang Studio on Spark
 
-Use a dedicated Spark project with no billing account. Register a web app, enable Anonymous and Email/Password sign-in, and initialize the default Firestore database in production mode. Use classic Firebase Hosting. App Hosting, Functions and Storage are unnecessary.
+Deploy this release as a pair from a clean checkout. The older guestbook client cannot use the approval rules. A rules-only release will interrupt submissions until Hosting is updated.
 
-The checked-in public folder is ready for Hosting. After confirming the destination is dedicated to this portfolio, deploy the database rules first, then the site.
+    firebase deploy --project shivang-studio --only firestore:rules,hosting
 
-    firebase deploy --project PROJECT_ID --only firestore:rules
-    firebase deploy --project PROJECT_ID --only hosting
+## Owner review
 
-The About page loads public web configuration from /__/firebase/init.json on Firebase Hosting. Test posting a doodle and reading it in a separate browser. Check login, signup and logout. Reports appear in guestReports with the same document ID as the note. Only trusted project administrators should moderate through the console. Remove unwanted posts from guestbook. Keep repository and project write permissions restricted to the owner.
+Keep Firebase project access restricted to the owner. Website sign-in never confers moderation privileges. Review notes in Firestore > Data > guestbook. Treat all guest nicknames as unverified. Review the drawing as well as the text before publishing. Each drawing is a JSON array of strokes with normalized coordinate pairs.
 
-The latest 30 posts appear when opening the book. A post and its cooldown record are written together. The 30 second interval applies per user ID. Anonymous sessions can be recreated, so this does not eliminate abuse. Public text and drawings are visible immediately. No account emails are included in public notes. The Interview Lab stays local.
+To approve, add publishedAt as a timestamp set to the current time. To hide, remove that field. Previous notes are retained but hidden until reviewed. Reports are private under guestReports with the same document ID. Reports do not automatically hide posts. The console is privileged, so do not add private fields to a public note.
 
-To rebuild the browser bundle after editing build/guest.js, run from the repository root:
+The public feed loads 12 approved posts on opening the book. The guestbook accepts one post per minute per Firebase user and one per ten seconds globally. A post costs three writes. These limits cannot prevent all quota abuse or guarantee availability. App Check requires separate provider registration, client integration and enforcement. Do not enforce it before the deployed client is verified.
+
+Interview practice is in memory. Save a backup before leaving if needed. Delete legacy data on shared devices using Delete all local study data. Exported files may contain private excerpts.
+
+Coffee links send visitors to their UPI app. The displayed limits apply to this UI only. Never rely on a return link or screenshot as confirmation. Verify receipts in your bank account.
+
+## Rebuild
 
     npm ci --prefix build
     build/node_modules/.bin/esbuild build/guest.js --bundle --minify --outfile=public/about/guest.js
+    build/node_modules/.bin/esbuild build/coffee.js --bundle --minify --outfile=public/about/coffee.js
 
-The About page uses SHA-256 hashes for inline scripts. Update those hashes after changing inline code. Earlier AWS files are historical and unused by Firebase.
+Use a fresh local Firestore emulator with demo-studio on port 8787 and the checked-in rules for node build/check.mjs. Never run this test against production. Earlier AWS files are inactive.
