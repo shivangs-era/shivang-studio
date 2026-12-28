@@ -1,0 +1,1 @@
+{"name":"shivang-studio","deploy":{"install":"node --version","build":"node configure.mjs","output_directory":"dist"},"backend":{}}
