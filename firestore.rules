@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function validText(v,n) {
+   return v is string && v.size() <= n && !v.matches('(?is).*(https?:|www[.]|@|<[a-z/]|[0-9]{10}).*');
+  }
+  function validNote(n) {
+   return n.keys().hasOnly(['name','message','pen','tilt','drawing','createdAt'])
+    && n.createdAt == request.time
+    && validText(n.name,40) && validText(n.message,400)
+    && n.pen is int && n.pen >= 0 && n.pen <= 3
+    && n.tilt is int && n.tilt >= -8 && n.tilt <= 8
+    && n.drawing is string && n.drawing.size() <= 48000
+    && n.drawing.matches('^[0-9.,\\[\\]]+$')
+    && (n.message.size() > 0 || n.drawing.size() > 2);
+  }
+  match /guestbook/{id} {
+   allow list: if request.query.limit <= 30;
+   allow create: if request.auth != null && validNote(request.resource.data)
+    && getAfter(/databases/$(database)/documents/postTimes/$(request.auth.uid)).data.last == request.time
+    && getAfter(/databases/$(database)/documents/postTimes/$(request.auth.uid)).data.note == id;
+  }
+  match /postTimes/{uid} {
+   function valid() {
+    return request.auth != null && request.auth.uid == uid
+     && request.resource.data.keys().hasOnly(['last','note'])
+     && request.resource.data.last == request.time && request.resource.data.note is string
+     && request.resource.data.note.size() == 20;
+   }
+   allow create: if valid();
+   allow update: if valid() && request.time >= resource.data.last + duration.value(30,'s');
+  }
+  match /guestReports/{note} {
+   allow create: if request.auth != null && request.resource.data.keys().hasOnly(['createdAt'])
+    && request.resource.data.createdAt == request.time
+    && exists(/databases/$(database)/documents/guestbook/$(note));
+  }
+ }
+}
