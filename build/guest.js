@@ -47,7 +47,7 @@ const setup=async()=>{
   if(drawing.length>24000)throw Error('Please simplify your drawing.')
   if(!Array.isArray(strokes)||strokes.length>30||strokes.some(line=>!Array.isArray(line)||line.length>250||line.some(p=>!Array.isArray(p)||p.length!==2||p.some(v=>!Number.isFinite(v)||v<0||v>1))))throw Error('Invalid drawing')
   const ref=doc(book),batch=writeBatch(db)
-  batch.set(ref,{...note,drawing,createdAt:serverTimestamp()})
+  batch.set(ref,{...note,drawing,createdAt:serverTimestamp(),publishedAt:serverTimestamp()})
   batch.set(doc(db,'bookGate','latest'),{last:serverTimestamp(),note:ref.id})
   batch.set(doc(db,'postTimes',user.uid),{last:serverTimestamp(),note:ref.id})
   await batch.commit()

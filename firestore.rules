@@ -5,8 +5,8 @@ service cloud.firestore {
    return v is string && v.size() <= n && !v.matches('(?is).*(https?:|www[.]|@|<[a-z/]|[0-9]{10}).*');
   }
   function validNote(n) {
-   return n.keys().hasOnly(['name','message','pen','tilt','drawing','createdAt'])
-    && n.createdAt == request.time
+   return n.keys().hasOnly(['name','message','pen','tilt','drawing','createdAt','publishedAt'])
+    && n.createdAt == request.time && n.publishedAt == request.time
     && validText(n.name,40) && validText(n.message,400)
     && n.pen is int && n.pen >= 0 && n.pen <= 3
     && n.tilt is int && n.tilt >= -8 && n.tilt <= 8

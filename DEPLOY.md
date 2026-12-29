@@ -1,16 +1,14 @@
 # Shivang Studio on Spark
 
-Deploy this release as a pair from a clean checkout. The older guestbook client cannot use the approval rules. A rules-only release will interrupt submissions until Hosting is updated.
+Deploy this release as a pair from a clean checkout. Deploy both Hosting and rules together. Refresh any open About tabs after deployment.
 
     firebase deploy --project shivang-studio --only firestore:rules,hosting
 
-## Owner review
+## Owner moderation
 
-Keep Firebase project access restricted to the owner. Website sign-in never confers moderation privileges. Review notes in Firestore > Data > guestbook. Treat all guest nicknames as unverified. Review the drawing as well as the text before publishing. Each drawing is a JSON array of strokes with normalized coordinate pairs.
+Valid new submissions publish immediately. Keep project access restricted to the owner. Website accounts cannot moderate posts. In Firestore > Data > guestbook, remove publishedAt to hide a note or add a timestamp to restore it. Older pending notes stay hidden until given a timestamp. Reports are private under guestReports with the same document ID. Reports do not automatically hide posts. The console is privileged, so do not add private fields to a public note.
 
-To approve, add publishedAt as a timestamp set to the current time. To hide, remove that field. Previous notes are retained but hidden until reviewed. Reports are private under guestReports with the same document ID. Reports do not automatically hide posts. The console is privileged, so do not add private fields to a public note.
-
-The public feed loads 12 approved posts on opening the book. The guestbook accepts one post per minute per Firebase user and one per ten seconds globally. A post costs three writes. These limits cannot prevent all quota abuse or guarantee availability. App Check requires separate provider registration, client integration and enforcement. Do not enforce it before the deployed client is verified.
+The public feed loads 12 most recent public posts on opening the book. The guestbook accepts one post per minute per Firebase user and one per ten seconds globally. A post costs three writes. These limits cannot prevent all quota abuse or guarantee availability. App Check requires separate provider registration, client integration and enforcement. Do not enforce it before the deployed client is verified.
 
 Interview practice is in memory. Save a backup before leaving if needed. Delete legacy data on shared devices using Delete all local study data. Exported files may contain private excerpts.
 
